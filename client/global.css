@@ -387,12 +387,19 @@
     white-space: nowrap;
     will-change: transform;
   }
-  .btn-label-container[data-overflow="true"][data-active="true"] .btn-label-content {
+  .btn-label-container[data-overflow="true"][data-active="true"]
+    .btn-label-content {
     animation: btn-marquee var(--btn-marquee-duration, 6s) linear infinite;
     padding-right: 12px;
   }
   @keyframes btn-marquee {
-    0%, 10% { transform: translateX(0); }
-    90%, 100% { transform: translateX(calc(-1 * var(--btn-marquee-distance, 0px))); }
+    0%,
+    10% {
+      transform: translateX(0);
+    }
+    90%,
+    100% {
+      transform: translateX(calc(-1 * var(--btn-marquee-distance, 0px)));
+    }
   }
 }

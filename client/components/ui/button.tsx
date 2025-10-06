@@ -49,7 +49,21 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, children, onMouseEnter, onMouseLeave, onFocus, onBlur, ...rest }, ref) => {
+  (
+    {
+      className,
+      variant,
+      size,
+      asChild = false,
+      children,
+      onMouseEnter,
+      onMouseLeave,
+      onFocus,
+      onBlur,
+      ...rest
+    },
+    ref,
+  ) => {
     const Comp = asChild ? Slot : "button";
 
     const containerRef = React.useRef<HTMLSpanElement | null>(null);
@@ -82,7 +96,10 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     }, [children, measure]);
 
     React.useEffect(() => {
-      const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => measure()) : null;
+      const ro =
+        typeof ResizeObserver !== "undefined"
+          ? new ResizeObserver(() => measure())
+          : null;
       if (ro && containerRef.current) ro.observe(containerRef.current);
       if (ro && contentRef.current) ro.observe(contentRef.current);
       return () => {
