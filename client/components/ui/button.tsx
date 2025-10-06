@@ -49,14 +49,104 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, children, onMouseEnter, onMouseLeave, onFocus, onBlur, ...rest }, ref) => {
     const Comp = asChild ? Slot : "button";
+
+    const containerRef = React.useRef<HTMLSpanElement | null>(null);
+    const contentRef = React.useRef<HTMLSpanElement | null>(null);
+    const [isOverflowing, setIsOverflowing] = React.useState(false);
+    const [active, setActive] = React.useState(false);
+    const [vars, setVars] = React.useState<React.CSSProperties>({});
+
+    const measure = React.useCallback(() => {
+      const c = containerRef.current;
+      const t = contentRef.current;
+      if (!c || !t) {
+        setIsOverflowing(false);
+        return;
+      }
+      const extra = 8; // small padding for nicer edge pause
+      const overflow = Math.max(0, t.scrollWidth - c.clientWidth);
+      const distance = overflow + extra;
+      const pxPerSec = 45; // speed control
+      const durationSec = Math.max(4, distance / pxPerSec);
+      setIsOverflowing(overflow > 1);
+      setVars({
+        ["--btn-marquee-distance" as any]: `${distance}px`,
+        ["--btn-marquee-duration" as any]: `${durationSec.toFixed(2)}s`,
+      });
+    }, []);
+
+    React.useEffect(() => {
+      measure();
+    }, [children, measure]);
+
+    React.useEffect(() => {
+      const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => measure()) : null;
+      if (ro && containerRef.current) ro.observe(containerRef.current);
+      if (ro && contentRef.current) ro.observe(contentRef.current);
+      return () => {
+        if (ro) {
+          try {
+            if (containerRef.current) ro.unobserve(containerRef.current);
+            if (contentRef.current) ro.unobserve(contentRef.current);
+            ro.disconnect();
+          } catch {}
+        }
+      };
+    }, [measure]);
+
+    const handleEnter = (e: React.MouseEvent<HTMLButtonElement>) => {
+      onMouseEnter?.(e);
+      measure();
+      setActive(true);
+    };
+    const handleLeave = (e: React.MouseEvent<HTMLButtonElement>) => {
+      onMouseLeave?.(e);
+      setActive(false);
+    };
+    const handleFocus = (e: React.FocusEvent<HTMLButtonElement>) => {
+      onFocus?.(e);
+      measure();
+      setActive(true);
+    };
+    const handleBlur = (e: React.FocusEvent<HTMLButtonElement>) => {
+      onBlur?.(e);
+      setActive(false);
+    };
+
+    const enhancedChildren = React.Children.map(children, (child, idx) => {
+      if (typeof child === "string" || typeof child === "number") {
+        return (
+          <span
+            key={`btn-label-${idx}`}
+            ref={containerRef}
+            className="btn-label-container min-w-0 max-w-full"
+            data-overflow={isOverflowing ? "true" : "false"}
+            data-active={active ? "true" : "false"}
+            style={vars}
+          >
+            <span ref={contentRef} className="btn-label-content">
+              {child}
+            </span>
+          </span>
+        );
+      }
+      return child as React.ReactNode;
+    });
+
     return (
       <Comp
         className={cn(buttonVariants({ variant, size, className }))}
-        ref={ref}
-        {...props}
-      />
+        ref={ref as any}
+        onMouseEnter={handleEnter}
+        onMouseLeave={handleLeave}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
+        {...rest}
+      >
+        {enhancedChildren}
+      </Comp>
     );
   },
 );
