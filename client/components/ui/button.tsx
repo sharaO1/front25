@@ -116,7 +116,10 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     };
 
     const enhancedChildren = React.Children.map(children, (child, idx) => {
-      if (typeof child === "string" || typeof child === "number") {
+      if (
+        typeof child === "number" ||
+        (typeof child === "string" && child.trim() !== "")
+      ) {
         return (
           <span
             key={`btn-label-${idx}`}
